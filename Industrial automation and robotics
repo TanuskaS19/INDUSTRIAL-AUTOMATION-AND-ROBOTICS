@@ -1,0 +1,54 @@
+#include <Wire.h>
+#include <Adafruit_MPU6050.h>
+#include <Adafruit_Sensor.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+Adafruit_MPU6050 mpu;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+
+  if (!mpu.begin()) {
+    Serial.println("MPU6050 not detected!");
+    while (1);
+  }
+
+  Serial.println("Industrial Motor Monitoring System");
+}
+
+void loop() {
+  float temperature = dht.readTemperature();
+
+  sensors_event_t a, g, temp;
+  mpu.getEvent(&a, &g, &temp);
+
+  float vibration = sqrt(
+    a.acceleration.x * a.acceleration.x +
+    a.acceleration.y * a.acceleration.y +
+    a.acceleration.z * a.acceleration.z
+  );
+
+  Serial.print("Temperature: ");
+  Serial.println(temperature);
+
+  Serial.print("Vibration: ");
+  Serial.println(vibration);
+
+  if (isnan(temperature)) {
+    Serial.println("Temperature Sensor Error");
+  }
+  else if (temperature > 40 || vibration > 15) {
+    Serial.println("WARNING: Abnormal Condition!");
+  }
+  else {
+    Serial.println("Motor Status: NORMAL");
+  }
+
+  Serial.println("----------------------");
+  delay(2000);
+}
